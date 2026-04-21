@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Janhavi ❤️</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#05050f;overflow:hidden;width:100vw;height:100vh;}
+canvas{display:block;position:absolute;top:0;left:0;}
+</style>
+</head>
+<body>
+<canvas id="rain"></canvas>
+<canvas id="dots"></canvas>
+<canvas id="top"></canvas>
+<script>
+const RC=document.getElementById('rain'),RX=RC.getContext('2d');
+const DC=document.getElementById('dots'),DX=DC.getContext('2d');
+const TC=document.getElementById('top'),TX=TC.getContext('2d');
+let W,H;
+function resize(){
+  W=RC.width=DC.width=TC.width=window.innerWidth;
+  H=RC.height=DC.height=TC.height=window.innerHeight;
+}
+resize();
+window.addEventListener('resize',resize);
+const CHARS='ILOVEYOUJANHAVI01';
+let drops=[],rainA=0;
+function initRain(){
+  drops=[];
+  const n=Math.floor(W/14);
+  for(let i=0;i<n;i++)
+    drops.push({x:i*14,y:-(Math.random()*H),sp:9+Math.random()*13});
+}
+initRain();
+function drawRain(){
+  RX.fillStyle='rgba(5,5,15,0.13)';
+  RX.fillRect(0,0,W,H);
+  for(let d of drops){
+    const ch=CHARS[Math.floor(Math.random()*CHARS.length)];
+    const h=295+Math.random()*55,l=40+Math.random()*35;
+    RX.fillStyle=`hsla(${h},85%,${l}%,${rainA*0.9})`;
+    RX.font='11px monospace';
+    RX.fillText(ch,d.x,d.y);
+    d.y+=d.sp*0.55;
+    if(d.y>H) d.y=-20;
+  }
+}
+let parts=[];
+function spawnText(txt,sz,fnt,col){
+  const tmp=document.createElement('canvas');
+  tmp.width=W;tmp.height=H;
+  const t=tmp.getContext('2d');
+  t.fillStyle='#fff';
+  t.font=`bold ${sz}px ${fnt}`;
+  t.textAlign='center';t.textBaseline='middle';
+  t.fillText(txt,W/2,H/2);
+  const d=t.getImageData(0,0,W,H).data;
+  const pts=[],gap=Math.max(5,Math.floor(W/110));
+  for(let y=0;y<H;y+=gap)
+    for(let x=0;x<W;x+=gap)
+      if(d[(y*W+x)*4+3]>120) pts.push({x,y});
+  parts=pts.map(p=>({
+    x:Math.random()*W,y:Math.random()*H,
+    tx:p.x,ty:p.y,col,
+    ch:CHARS[Math.floor(Math.random()*CHARS.length)],
+    sz:7+Math.random()*5,sp:0.07+Math.random()*0.07
+  }));
+}
+function spawnHeart(){
+  const pts=[];
+  const cx=W/2,cy=H/2;
+  const r=Math.min(W,H)*0.35;
+  for(let t=0;t<Math.PI*2;t+=0.007){
+    pts.push({x:cx+r*16*Math.pow(Math.sin(t),3)/17,y:cy-r*(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/17,outline:true});
+  }
+  for(let rr=0.15;rr<0.88;rr+=0.05){
+    for(let t=0;t<Math.PI*2;t+=0.02){
+      pts.push({x:cx+r*rr*16*Math.pow(Math.sin(t),3)/17,y:cy-r*rr*(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/17,outline:false});
+    }
+  }
+  parts=pts.map(p=>({
+    x:Math.random()*W,y:Math.random()*H,
+    tx:p.x,ty:p.y,
+    col:p.outline?'rgba(255,80,170,0.98)':'rgba(255,160,210,0.75)',
+    ch:CHARS[Math.floor(Math.random()*CHARS.length)],
+    sz:p.outline?10:7,sp:0.04+Math.random()*0.04
+  }));
+}
+function tickParts(){
+  DX.clearRect(0,0,W,H);
+  let done=true;
+  for(let p of parts){
+    p.x+=(p.tx-p.x)*p.sp;
+    p.y+=(p.ty-p.y)*p.sp;
+    if(Math.hypot(p.tx-p.x,p.ty-p.y)>2.5) done=false;
+    DX.fillStyle=p.col;
+    DX.font=`${p.sz}px monospace`;
+    DX.fillText(p.ch,p.x,p.y);
+  }
+  return done;
+}
+let overlayA=0,sparkles=[];
+function drawHeartOverlay(){
+  TX.clearRect(0,0,W,H);
+  if(Math.random()<0.3)
+    sparkles.push({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2.5,life:1});
+  for(let i=sparkles.length-1;i>=0;i--){
+    const s=sparkles[i];s.life-=0.02;
+    TX.globalAlpha=s.life*overlayA;
+    TX.fillStyle=`hsl(${310+Math.random()*60},100%,80%)`;
+    TX.beginPath();TX.arc(s.x,s.y,s.r,0,Math.PI*2);TX.fill();
+    if(s.life<=0) sparkles.splice(i,1);
+  }
+  TX.globalAlpha=overlayA;
+  const cx=W/2,cy=H/2,fsm=Math.min(W,H);
+  TX.textAlign='center';TX.textBaseline='middle';
+  TX.shadowColor='#ff1493';TX.shadowBlur=30;
+  TX.fillStyle='rgba(255,255,255,0.95)';
+  TX.font=`bold ${fsm*0.052}px Georgia`;
+  TX.fillText('I LOVE YOU',cx,cy-fsm*0.045);
+  TX.shadowBlur=40;
+  TX.fillStyle='#ffb3d9';
+  TX.font=`bold ${fsm*0.08}px Georgia`;
+  TX.fillText('JANHAVI',cx,cy+fsm*0.03);
+  TX.shadowBlur=20;
+  TX.fillStyle='#ff3388';
+  TX.font=`${fsm*0.04}px serif`;
+  TX.fillText('❤',cx,cy+fsm*0.1);
+  TX.globalAlpha=1;TX.shadowBlur=0;
+}
+let phase=0,timer=0,settling=0;
+const FS=()=>Math.min(W,H)*0.30;
+const FS2=()=>Math.min(W,H)*0.16;
+const STAY=55;
+function go(p){
+  phase=p;timer=0;settling=0;
+  if(p===0){rainA=0;}
+  else if(p===1) spawnText('3',FS(),'monospace','rgba(200,200,255,0.93)');
+  else if(p===2) spawnText('2',FS(),'monospace','rgba(255,175,215,0.93)');
+  else if(p===3) spawnText('1',FS(),'monospace','rgba(255,120,190,0.93)');
+  else if(p===4) spawnText('You Are',FS2(),'Georgia','rgba(255,200,230,0.93)');
+  else if(p===5) spawnText('My Love',FS2(),'Georgia','rgba(255,110,175,0.93)');
+  else if(p===6) spawnText('JANHAVI',FS2(),'Georgia','#ff69b4');
+  else if(p===7) spawnHeart();
+  else if(p===8){overlayA=0;}
+}
+go(0);
+function loop(){
+  requestAnimationFrame(loop);
+  if(phase>0) rainA=Math.min(1,rainA+0.004);
+  drawRain();
+  if(phase===0){
+    rainA=Math.min(1,rainA+0.007);
+    DX.clearRect(0,0,W,H);TX.clearRect(0,0,W,H);
+    timer++;if(timer>130) go(1);return;
+  }
+  if(phase>=1&&phase<=3){
+    const done=tickParts();TX.clearRect(0,0,W,H);
+    if(done) settling++;
+    if(settling>STAY) go(phase+1);return;
+  }
+  if(phase>=4&&phase<=6){
+    const done=tickParts();TX.clearRect(0,0,W,H);
+    if(done) settling++;
+    if(settling>50) go(phase+1);return;
+  }
+  if(phase===7){
+    const done=tickParts();TX.clearRect(0,0,W,H);
+    if(done) settling++;
+    if(settling>100) go(8);return;
+  }
+  if(phase===8){
+    tickParts();
+    overlayA=Math.min(1,overlayA+0.012);
+    drawHeartOverlay();
+    timer++;
+    if(timer>280) go(9);return;
+  }
+  if(phase===9){
+    tickParts();
+    overlayA=Math.max(0,overlayA-0.015);
+    drawHeartOverlay();
+    rainA=Math.max(0,rainA-0.015);
+    timer++;
+    if(timer>80){
+      parts=[];DX.clearRect(0,0,W,H);TX.clearRect(0,0,W,H);RX.clearRect(0,0,W,H);
+      sparkles=[];overlayA=0;go(0);
+    }
+  }
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
